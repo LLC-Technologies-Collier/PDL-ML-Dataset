@@ -282,6 +282,172 @@ PDL::ML::Dataset - Multi-shard streaming datasets, DataFrames, and DataLoaders f
     my $loader = PDL::ML::DataLoader->new(dataset => $ds, batch_size => 32);
     while (my $batch = $loader->next_batch) { ... }
 
+=head1 METHODS
+
+A dataset is a recipe for a series of items, and nothing is read until the items
+are. Methods such as L</map> return a new dataset and leave the old one as it
+was. An item can be anything except C<undef>, which marks the end.
+
+=head2 from_array
+
+=for ref
+
+Make a dataset from an arrayref of items.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_array([ { x => 1 }, { x => 2 } ]);
+
+=head2 from_rows
+
+=for ref
+
+Make a dataset from an arrayref of items, like from_array.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_rows(\@rows);
+
+=head2 from_dataframe
+
+=for ref
+
+Make a dataset from the rows of a PDL::ML::DataFrame.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_dataframe($df);
+
+=head2 from_jsonl
+
+=for ref
+
+Make a dataset from files with one JSON value per line.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_jsonl($file);
+    my $ds = PDL::ML::Dataset->from_jsonl([ 'shard0.jsonl', 'shard1.jsonl' ]);
+
+The files are read in order, one line at a time.
+
+=head2 from_parquet
+
+=for ref
+
+Make a dataset from the rows of Parquet files.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_parquet(\@files, columns => [ 'text' ], batch_size => 4096);
+
+Each item is a hashref by column name. C<columns> limits which ones are read, and
+C<batch_size> sets how many rows are in memory at a time. Needs
+L<PDL::IO::Arrow>.
+
+=head2 from_format
+
+=for ref
+
+Make a dataset with the loader registered for a format.
+
+=for usage
+
+    my $ds = PDL::ML::Dataset->from_format('jsonl', $file);
+
+The formats C<array>, C<jsonl>, and C<parquet> are built in. The remaining
+arguments go to the loader.
+
+=head2 register_loader
+
+=for ref
+
+Add a format for from_format.
+
+=for usage
+
+    PDL::ML::Dataset->register_loader(csv => sub { my ($class, @args) = @_; ... });
+
+The coderef returns a dataset. Format names are not case-sensitive.
+
+=head2 iter
+
+=for ref
+
+Return an iterator over the items.
+
+=for usage
+
+    my $next = $ds->iter;
+    while (defined(my $item = $next->())) { ... }
+
+Each call starts again from the beginning.
+
+=head2 map
+
+=for ref
+
+Change every item with a coderef.
+
+=for usage
+
+    my $lengths = $ds->map(sub { length $_[0]->{text} });
+
+=head2 filter
+
+=for ref
+
+Keep only the items for which a coderef returns true.
+
+=for usage
+
+    my $not_empty = $ds->filter(sub { length $_[0]->{text} });
+
+=head2 skip
+
+=for ref
+
+Leave out the first items.
+
+=for usage
+
+    my $rest = $ds->skip(100);
+
+=head2 take
+
+=for ref
+
+Keep only the first items.
+
+=for usage
+
+    my $first = $ds->take(100);
+
+=head2 shuffle
+
+=for ref
+
+Put the items in random order, using limited memory.
+
+=for usage
+
+    my $shuffled = $ds->shuffle(buffer_size => 1024, seed => 42);
+
+Each item is picked at random from a buffer of C<buffer_size> items, 1024 by
+default. A buffer smaller than the dataset gives only a partial shuffle. With
+C<seed> the order is the same every time. The seed is set with C<srand>, so it
+affects other users of C<rand> in the program.
+
+=head2 to_array
+
+=for ref
+
+Read all the items into an arrayref.
+
+=for usage
+
+    my $items = $ds->to_array;
+
 =head1 COPYRIGHT AND LICENSE
 
 Copyright (c) 2026 by Google LLC. Same terms as Perl itself.
