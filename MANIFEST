@@ -6,4 +6,5 @@ README.md
 lib/PDL/ML/Dataset.pm
 lib/PDL/ML/DataLoader.pm
 t/02-dataset-dataloader.t
+t/03-pmle-splits.t
 t/pdldoc.t
